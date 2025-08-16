@@ -1,77 +1,118 @@
 `default_nettype none
 
 module thinpad_top(
-    input wire clk_50M,           //50MHz æ—¶é’Ÿè¾“å…¥
-    input wire clk_11M0592,       //11.0592MHz æ—¶é’Ÿè¾“å…¥ï¼ˆå¤‡ç”¨ï¼Œå¯ä¸ç”¨ï¼‰
+    input wire clk_50M,           //50MHz Ê±ÖÓÊäÈë
+    input wire clk_11M0592,       //11.0592MHz Ê±ÖÓÊäÈë£¨±¸ÓÃ£¬¿É²»ÓÃ£©
 
-    input wire clock_btn,         //BTN5æ‰‹åŠ¨æ—¶é’ŸæŒ‰é’®å¼€å…³ï¼Œå¸¦æ¶ˆæŠ–ç”µè·¯ï¼ŒæŒ‰ä¸‹æ—¶ä¸º1
-    input wire reset_btn,         //BTN6æ‰‹åŠ¨å¤ä½æŒ‰é’®å¼€å…³ï¼Œå¸¦æ¶ˆæŠ–ç”µè·¯ï¼ŒæŒ‰ä¸‹æ—¶ä¸º1
+    input wire clock_btn,         //BTN5ÊÖ¶¯Ê±ÖÓ°´Å¥¿ª¹Ø£¬´øÏû¶¶µçÂ·£¬°´ÏÂÊ±Îª1
+    input wire reset_btn,         //BTN6ÊÖ¶¯¸´Î»°´Å¥¿ª¹Ø£¬´øÏû¶¶µçÂ·£¬°´ÏÂÊ±Îª1
 
-    input  wire[3:0]  touch_btn,  //BTN1~BTN4ï¼ŒæŒ‰é’®å¼€å…³ï¼ŒæŒ‰ä¸‹æ—¶ä¸º1
-    input  wire[31:0] dip_sw,     //32ä½æ‹¨ç å¼€å…³ï¼Œæ‹¨åˆ°â€œONâ€æ—¶ä¸º1
-    output wire[15:0] leds,       //16ä½LEDï¼Œè¾“å‡ºæ—¶1ç‚¹äº®
-    output wire[7:0]  dpy0,       //æ•°ç ç®¡ä½ä½ä¿¡å·ï¼ŒåŒ…æ‹¬å°æ•°ç‚¹ï¼Œè¾“å‡º1ç‚¹äº®
-    output wire[7:0]  dpy1,       //æ•°ç ç®¡é«˜ä½ä¿¡å·ï¼ŒåŒ…æ‹¬å°æ•°ç‚¹ï¼Œè¾“å‡º1ç‚¹äº®
+    input  wire[3:0]  touch_btn,  //BTN1~BTN4£¬Çá´¥¿ª¹Ø£¬°´ÏÂÊ±Îª1
+    input  wire[31:0] dip_sw,     //32Î»²¦Âë¿ª¹Ø£¬²¦µ½¡°ON¡±Ê±Îª1
+    output wire[15:0] leds,       //16Î»LED£¬Êä³öÊ±1µãÁÁ
+    output wire[7:0]  dpy0,       //ÊıÂë¹ÜµÍÎ»ĞÅºÅ£¬°üÀ¨Ğ¡Êıµã£¬Êä³ö1µãÁÁ
+    output wire[7:0]  dpy1,       //ÊıÂë¹Ü¸ßÎ»ĞÅºÅ£¬°üÀ¨Ğ¡Êıµã£¬Êä³ö1µãÁÁ
+ 
+    // output wire [31:0]debug1,
+    // output wire [31:0]debug2,
+    // output wire [31:0]debug3,
+    // output wire [31:0]debug4,
+    // // ĞÂÔöµÄµ÷ÊÔ½Ó¿Ú
+    // output wire [31:0]debug5,
+    // output wire [31:0]debug6,
+    // output wire [31:0]debug7,
+    // output wire [31:0]debug8,
 
-    //BaseRAMä¿¡å·
-    inout wire[31:0] base_ram_data,  //BaseRAMæ•°æ®ï¼Œä½8ä½ä¸CPLDä¸²å£æ§åˆ¶å™¨å…±äº«
-    output wire[19:0] base_ram_addr, //BaseRAMåœ°å€
-    output wire[3:0] base_ram_be_n,  //BaseRAMå­—èŠ‚ä½¿èƒ½ï¼Œä½æœ‰æ•ˆã€‚å¦‚æœä¸ä½¿ç”¨å­—èŠ‚ä½¿èƒ½ï¼Œè¯·ä¿æŒä¸º0
-    output wire base_ram_ce_n,       //BaseRAMç‰‡é€‰ï¼Œä½æœ‰æ•ˆ
-    output wire base_ram_oe_n,       //BaseRAMè¯»ä½¿èƒ½ï¼Œä½æœ‰æ•ˆ
-    output wire base_ram_we_n,       //BaseRAMå†™ä½¿èƒ½ï¼Œä½æœ‰æ•ˆ
+    // output wire [31:0]debug9,
+    // output wire [31:0]debug10,
+    // output wire [31:0]debug11,
+    // output wire [31:0]debug12,
+    // output wire [31:0]debug13,
+    // output wire [31:0]debug14,
 
-    //ExtRAMä¿¡å·
-    inout wire[31:0] ext_ram_data,  //ExtRAMæ•°æ®
-    output wire[19:0] ext_ram_addr, //ExtRAMåœ°å€
-    output wire[3:0] ext_ram_be_n,  //ExtRAMå­—èŠ‚ä½¿èƒ½ï¼Œä½æœ‰æ•ˆã€‚å¦‚æœä¸ä½¿ç”¨å­—èŠ‚ä½¿èƒ½ï¼Œè¯·ä¿æŒä¸º0
-    output wire ext_ram_ce_n,       //ExtRAMç‰‡é€‰ï¼Œä½æœ‰æ•ˆ
-    output wire ext_ram_oe_n,       //ExtRAMè¯»ä½¿èƒ½ï¼Œä½æœ‰æ•ˆ
-    output wire ext_ram_we_n,       //ExtRAMå†™ä½¿èƒ½ï¼Œä½æœ‰æ•ˆ
+    //BaseRAMĞÅºÅ
+    inout wire[31:0] base_ram_data,  //BaseRAMÊı¾İ£¬µÍ8Î»ÓëCPLD´®¿Ú¿ØÖÆÆ÷¹²ÓÃ
+    output wire[19:0] base_ram_addr, //BaseRAMµØÖ·
+    output wire[3:0] base_ram_be_n,  //BaseRAM×Ö½ÚÊ¹ÄÜ£¬µÍÓĞĞ§¡£Èç¹û²»Ê¹ÓÃ×Ö½ÚÊ¹ÄÜ£¬Çë±£³ÖÎª0
+    output wire base_ram_ce_n,       //BaseRAMÆ¬Ñ¡£¬µÍÓĞĞ§
+    output wire base_ram_oe_n,       //BaseRAM¶ÁÊ¹ÄÜ£¬µÍÓĞĞ§
+    output wire base_ram_we_n,       //BaseRAMĞ´Ê¹ÄÜ£¬µÍÓĞĞ§
 
-    //ç›´è¿ä¸²å£ä¿¡å·
-    output wire txd,  //ç›´è¿ä¸²å£å‘é€ç«¯
-    input  wire rxd,  //ç›´è¿ä¸²å£æ¥æ”¶ç«¯
+    //ExtRAMĞÅºÅ
+    inout wire[31:0] ext_ram_data,  //ExtRAMÊı¾İ
+    output wire[19:0] ext_ram_addr, //ExtRAMµØÖ·
+    output wire[3:0] ext_ram_be_n,  //ExtRAM×Ö½ÚÊ¹ÄÜ£¬µÍÓĞĞ§¡£Èç¹û²»Ê¹ÓÃ×Ö½ÚÊ¹ÄÜ£¬Çë±£³ÖÎª0
+    output wire ext_ram_ce_n,       //ExtRAMÆ¬Ñ¡£¬µÍÓĞĞ§
+    output wire ext_ram_oe_n,       //ExtRAM¶ÁÊ¹ÄÜ£¬µÍÓĞĞ§
+    output wire ext_ram_we_n,       //ExtRAMĞ´Ê¹ÄÜ£¬µÍÓĞĞ§
 
-    //Flashå­˜å‚¨å™¨ä¿¡å·ï¼Œå‚è€ƒ JS28F640 èŠ¯ç‰‡æ‰‹å†Œ
-    output wire [22:0]flash_a,      //Flashåœ°å€ï¼Œa0ä»…åœ¨8bitæ¨¡å¼æœ‰æ•ˆï¼Œ16bitæ¨¡å¼æ— æ„ä¹‰
-    inout  wire [15:0]flash_d,      //Flashæ•°æ®
-    output wire flash_rp_n,         //Flashå¤ä½ä¿¡å·ï¼Œä½æœ‰æ•ˆ
-    output wire flash_vpen,         //Flashå†™ä¿æŠ¤ä¿¡å·ï¼Œä½ç”µå¹³æ—¶ä¸èƒ½æ“¦é™¤ã€çƒ§å†™
-    output wire flash_ce_n,         //Flashç‰‡é€‰ä¿¡å·ï¼Œä½æœ‰æ•ˆ
-    output wire flash_oe_n,         //Flashè¯»ä½¿èƒ½ä¿¡å·ï¼Œä½æœ‰æ•ˆ
-    output wire flash_we_n,         //Flashå†™ä½¿èƒ½ä¿¡å·ï¼Œä½æœ‰æ•ˆ
-    output wire flash_byte_n,       //Flash 8bitæ¨¡å¼é€‰æ‹©ï¼Œä½æœ‰æ•ˆã€‚åœ¨ä½¿ç”¨flashçš„16ä½æ¨¡å¼æ—¶è¯·è®¾ä¸º1
+    //Ö±Á¬´®¿ÚĞÅºÅ
+    output wire txd,  //Ö±Á¬´®¿Ú·¢ËÍ¶Ë
+    input  wire rxd,  //Ö±Á¬´®¿Ú½ÓÊÕ¶Ë
 
-    //å›¾åƒè¾“å‡ºä¿¡å·
-    output wire[2:0] video_red,    //çº¢è‰²åƒç´ ï¼Œ3ä½
-    output wire[2:0] video_green,  //ç»¿è‰²åƒç´ ï¼Œ3ä½
-    output wire[1:0] video_blue,   //è“è‰²åƒç´ ï¼Œ2ä½
-    output wire video_hsync,       //è¡ŒåŒæ­¥ï¼ˆæ°´å¹³åŒæ­¥ï¼‰ä¿¡å·
-    output wire video_vsync,       //åœºåŒæ­¥ï¼ˆå‚ç›´åŒæ­¥ï¼‰ä¿¡å·
-    output wire video_clk,         //åƒç´ æ—¶é’Ÿè¾“å‡º
-    output wire video_de           //è¡Œæ•°æ®æœ‰æ•ˆä¿¡å·ï¼Œç”¨äºåŒºåˆ†æ¶ˆéšåŒº
+    //Flash´æ´¢Æ÷ĞÅºÅ£¬²Î¿¼ JS28F640 Ğ¾Æ¬ÊÖ²á
+    output wire [22:0]flash_a,      //FlashµØÖ·£¬a0½öÔÚ8bitÄ£Ê½ÓĞĞ§£¬16bitÄ£Ê½ÎŞÒâÒå
+    inout  wire [15:0]flash_d,      //FlashÊı¾İ
+    output wire flash_rp_n,         //Flash¸´Î»ĞÅºÅ£¬µÍÓĞĞ§
+    output wire flash_vpen,         //FlashĞ´±£»¤ĞÅºÅ£¬µÍµçÆ½Ê±²»ÄÜ²Á³ı¡¢ÉÕĞ´
+    output wire flash_ce_n,         //FlashÆ¬Ñ¡ĞÅºÅ£¬µÍÓĞĞ§
+    output wire flash_oe_n,         //Flash¶ÁÊ¹ÄÜĞÅºÅ£¬µÍÓĞĞ§
+    output wire flash_we_n,         //FlashĞ´Ê¹ÄÜĞÅºÅ£¬µÍÓĞĞ§
+    output wire flash_byte_n       //Flash 8bitÄ£Ê½Ñ¡Ôñ£¬µÍÓĞĞ§¡£ÔÚÊ¹ÓÃflashµÄ16Î»Ä£Ê½Ê±ÇëÖÃÎª1
+
+    // //Í¼ÏñÊä³öĞÅºÅ
+    // output wire[2:0] video_red,    //ºìÉ«ÏñËØ£¨3Î»£©
+    // output wire[2:0] video_green,  //ÂÌÉ«ÏñËØ£¨3Î»£©
+    // output wire[1:0] video_blue,   //À¶É«ÏñËØ£¨2Î»£©
+    // output wire video_hsync,       //ĞĞÍ¬²½£¨Ë®Æ½Í¬²½£©ĞÅºÅ
+    // output wire video_vsync,       //³¡Í¬²½£¨´¹Ö±Í¬²½£©ĞÅºÅ
+    // output wire video_clk,         //ÏñËØÊ±ÖÓÊä³ö
+    // output wire video_de           //ĞĞÊı¾İÓĞĞ§ĞÅºÅ£¬ÓÃÓÚÇø·ÖÏûÒşÇø
 );
+    
+// --- CPU ÊµÀı»¯¿ªÊ¼ ---
+wire [127:0] inst_data;
+wire [31:0] inst_addr;
+wire inst_ready;
+wire data_rd_en;
+wire data_wr_en;
+wire [31:0] data_addr;
+wire [31:0] data_data_in;
+wire [31:0] data_data_out;
+wire mem_be_n;
+wire fetch_stall; // ´ÓMemoryIOÒı³öµÄÖØ¶¨Ïò±êÖ¾
+wire IOstall;
+wire request_flush; // ´ÓCPUÒı³öµÄÇëÇóË¢ĞÂÖ¸Áî»º´æµÄĞÅºÅ
+
+// --- IO¿ØÖÆÆ÷Á¬½ÓÏß ---
+wire io_wr;
+wire io_rd;
+wire io_status_rd;
+wire [7:0] io_wdata;
+wire [31:0] io_rdata;
+wire io_stall;
+
+
 
 /* =========== Demo code begin =========== */
-
-// PLLåˆ†é¢‘ç¤ºä¾‹
+reg resetn;
+// PLL·ÖÆµÊ¾Àı
 wire locked, clk_10M, clk_20M;
-pll_example clock_gen 
+pll_example clock_gen
  (
   // Clock in ports
-  .clk_in1(clk_50M),  // å¤–éƒ¨æ—¶é’Ÿè¾“å…¥
+  .clk_in1(clk_50M),  // Íâ²¿Ê±ÖÓÊäÈë
   // Clock out ports
-  .clk_out1(clk_10M), // æ—¶é’Ÿè¾“å‡º1ï¼Œé¢‘ç‡åœ¨IPé…ç½®ç•Œé¢ä¸­è®¾ç½®
-  .clk_out2(clk_20M), // æ—¶é’Ÿè¾“å‡º2ï¼Œé¢‘ç‡åœ¨IPé…ç½®ç•Œé¢ä¸­è®¾ç½®
+  .clk_out1(clk_10M), // Ê±ÖÓÊä³ö1£¬ÆµÂÊÔÚIPÅäÖÃ½çÃæÀïÉèÖÃ
+  .clk_out2(clk_20M), // Ê±ÖÓÊä³ö2£¬ÆµÂÊÔÚIPÅäÖÃ½çÃæÀïÉèÖÃ
   // Status and control signals
-  .reset(reset_btn), // PLLå¤ä½è¾“å…¥
-  .locked(locked)    // PLLé”å®šæŒ‡ç¤ºè¾“å‡ºï¼Œ"1"è¡¨ç¤ºæ—¶é’Ÿç¨³å®šï¼Œ
-                     // åçº§ç”µè·¯å¤ä½ä¿¡å·åº”å½“ç”±å®ƒç”Ÿæˆï¼ˆè§ä¸‹ï¼‰
+  .reset(reset_btn), // PLL¸´Î»ÊäÈë
+  .locked(locked)    // PLLËø¶¨Ö¸Ê¾Êä³ö£¬"1"±íÊ¾Ê±ÖÓÎÈ¶¨
+                     // ºó¼¶µçÂ·¸´Î»ĞÅºÅÓ¦µ±ÓÉËüÉú³É£¨¼ûÏÂÎÄ£©
  );
 
 reg reset_of_clk10M;
-// å¼‚æ­¥å¤ä½ï¼ŒåŒæ­¥é‡Šæ”¾ï¼Œå°†lockedä¿¡å·è½¬ä¸ºåçº§ç”µè·¯çš„å¤ä½reset_of_clk10M
+// Òì²½¸´Î»£¬Í¬²½ÊÍ·Å£¬½«lockedĞÅºÅ×÷Îªºó¼¶µçÂ·µÄ¸´Î»reset_of_clk10M
 always@(posedge clk_10M or negedge locked) begin
     if(~locked) reset_of_clk10M <= 1'b1;
     else        reset_of_clk10M <= 1'b0;
@@ -80,13 +121,18 @@ end
 always@(posedge clk_10M or posedge reset_of_clk10M) begin
     if(reset_of_clk10M)begin
         // Your Code
+        resetn <= 1'b1;
     end
     else begin
+        resetn <= 1'b0;
         // Your Code
     end
 end
 
-// ä¸ä½¿ç”¨å†…å­˜ã€ä¸²å£æ—¶ï¼Œç¦ç”¨å…¶ä½¿èƒ½ä¿¡å·
+
+
+/*
+// ²»Ê¹ÓÃÄÚ´æ¡¢´®¿ÚÊ±£¬½ûÓÃÆäÊ¹ÄÜĞÅºÅ
 assign base_ram_ce_n = 1'b1;
 assign base_ram_oe_n = 1'b1;
 assign base_ram_we_n = 1'b1;
@@ -94,8 +140,9 @@ assign base_ram_we_n = 1'b1;
 assign ext_ram_ce_n = 1'b1;
 assign ext_ram_oe_n = 1'b1;
 assign ext_ram_we_n = 1'b1;
+*/
 
-// æ•°ç ç®¡è¿æ¥å…³ç³»ç¤ºæ„å›¾ï¼Œdpy1åŒç†
+// ÊıÂë¹ÜÁ¬½Ó¹ØÏµÊ¾ÒâÍ¼£¬dpy1Í¬Àí
 // p=dpy0[0] // ---a---
 // c=dpy0[1] // |     |
 // d=dpy0[2] // f     b
@@ -106,81 +153,179 @@ assign ext_ram_we_n = 1'b1;
 // g=dpy0[7] // |     |
 //           // ---d---  p
 
-// 7æ®µæ•°ç ç®¡è¯‘ç å™¨æ¼”ç¤ºï¼Œå°†numberç”¨16è¿›åˆ¶æ˜¾ç¤ºåœ¨æ•°ç ç®¡ä¸Šé¢
+// 7¶ÎÊıÂë¹ÜÒëÂëÆ÷ÑİÊ¾£¬½«numberÒÔ16½øÖÆÏÔÊ¾ÔÚÊıÂë¹ÜÉÏ¡£
 wire[7:0] number;
-SEG7_LUT segL(.oSEG1(dpy0), .iDIG(number[3:0])); //dpy0æ˜¯ä½ä½æ•°ç ç®¡
-SEG7_LUT segH(.oSEG1(dpy1), .iDIG(number[7:4])); //dpy1æ˜¯é«˜ä½æ•°ç ç®¡
+SEG7_LUT segL(.oSEG1(dpy0), .iDIG(number[3:0])); //dpy0ÎªµÍÎ»ÊıÂë¹Ü
+SEG7_LUT segH(.oSEG1(dpy1), .iDIG(number[7:4])); //dpy1Îª¸ßÎ»ÊıÂë¹Ü
 
 reg[15:0] led_bits;
 assign leds = led_bits;
 
 always@(posedge clock_btn or posedge reset_btn) begin
-    if(reset_btn)begin //å¤ä½æŒ‰ä¸‹ï¼Œè®¾ç½®LEDä¸ºåˆå§‹å€¼
+    if(reset_btn)begin //¸´Î»°´ÏÂ£¬ÉèÖÃLEDÎª³õÊ¼Öµ
         led_bits <= 16'h1;
     end
-    else begin //æ¯æ¬¡æŒ‰ä¸‹æ—¶é’ŸæŒ‰é’®ï¼ŒLEDå¾ªç¯å·¦ç§»
+    else begin //Ã¿´Î°´ÏÂÊ±ÖÓ°´Å¥£¬LEDµÆÑ­»·×óÒÆ
         led_bits <= {led_bits[14:0],led_bits[15]};
     end
 end
 
-//ç›´è¿ä¸²å£æ¥æ”¶å‘é€æ¼”ç¤ºï¼Œä»ç›´è¿ä¸²å£æ”¶åˆ°çš„æ•°æ®å†å‘é€å‡ºå»
-wire [7:0] ext_uart_rx;
-reg  [7:0] ext_uart_buffer, ext_uart_tx;
-wire ext_uart_ready, ext_uart_clear, ext_uart_busy;
-reg ext_uart_start, ext_uart_avai;
-    
-assign number = ext_uart_buffer;
+//Ö±Á¬´®¿ÚĞÅºÅÓÉasync_controllerÄÚ²¿´¦Àí
+//wire [7:0] ext_uart_rx;
+//wire  [7:0] ext_uart_tx;
+//wire ext_uart_ready, ext_uart_clear, ext_uart_busy;
+//wire ext_uart_start;
 
-async_receiver #(.ClkFrequency(50000000),.Baud(9600)) //æ¥æ”¶æ¨¡å—ï¼Œ9600æ— æ£€éªŒä½
-    ext_uart_r(
-        .clk(clk_50M),                       //å¤–éƒ¨æ—¶é’Ÿä¿¡å·
-        .RxD(rxd),                           //å¤–éƒ¨ä¸²è¡Œä¿¡å·è¾“å…¥
-        .RxD_data_ready(ext_uart_ready),  //æ•°æ®æ¥æ”¶åˆ°æ ‡å¿—
-        .RxD_clear(ext_uart_clear),       //æ¸…é™¤æ¥æ”¶æ ‡å¿—
-        .RxD_data(ext_uart_rx)             //æ¥æ”¶åˆ°çš„ä¸€å­—èŠ‚æ•°æ®
-    );
 
-assign ext_uart_clear = ext_uart_ready; //æ”¶åˆ°æ•°æ®çš„åŒæ—¶ï¼Œæ¸…é™¤æ ‡å¿—ï¼Œå› ä¸ºæ•°æ®å·²å–åˆ°ext_uart_bufferä¸­
-always @(posedge clk_50M) begin //æ¥æ”¶åˆ°ç¼“å†²åŒºext_uart_buffer
-    if(ext_uart_ready)begin
-        ext_uart_buffer <= ext_uart_rx;
-        ext_uart_avai <= 1;
-    end else if(!ext_uart_busy && ext_uart_avai)begin 
-        ext_uart_avai <= 0;
+
+
+
+// ´®¿Ú½ÓÊÕÆ÷ºÍ·¢ËÍÆ÷ÒÑÒÆÖÁasync_controllerÄÚ²¿ÊµÀı»¯
+
+
+
+/*
+// --- ´®¿Ú»º³å¹ÜÀíÂß¼­ ---
+// Âß¼­1: Êı¾İÈë¶Ó (Ğ´Èë»º³åÇø)£¬´øÒì²½¸´Î»
+// Ö»ÓĞµ±»º³åÇøÎª¿ÕÊ±£¬²ÅÔÊĞíĞ´ÈëĞÂÊı¾İ¡£CPUĞ´ÈëµÄÓÅÏÈ¼¶¸ü¸ß¡£
+always @(posedge clk_50M or posedge reset_of_clk10M) begin
+    if (reset_of_clk10M) begin
+        ext_uart_buffer <= 8'h00;
+        ext_uart_avai   <= 1'b0;
+    end else begin
+        if (!ext_uart_avai) begin 
+            if (cpu_uart_wr) begin 
+                ext_uart_buffer <= serial_data;
+                buffer_w_r <= 1'b1;
+                ext_uart_avai   <= 1'b1;          
+                $display("Time %0t: CPU writes to UART: 0x%02x", $time, serial_data);
+            end else if (ext_uart_ready) begin 
+                ext_uart_buffer <= ext_uart_rx;
+                buffer_w_r <= 1'b0;
+                ext_uart_avai   <= 1'b1;
+            end
+        end
     end
 end
-always @(posedge clk_50M) begin //å°†ç¼“å†²åŒºext_uart_bufferå‘é€å‡ºå»
-    if(!ext_uart_busy && ext_uart_avai)begin 
-        ext_uart_tx <= ext_uart_buffer;
-        ext_uart_start <= 1;
-    end else begin 
-        ext_uart_start <= 0;
+
+// Âß¼­2: Êı¾İ³ö¶Ó (´Ó»º³åÇø¶ÁÈ¡²¢·¢ËÍ)£¬´øÒì²½¸´Î»
+// µ±·¢ËÍÆ÷¿ÕÏĞÇÒ»º³åÇøÓĞÊı¾İÊ±£¬Æô¶¯·¢ËÍ¡£
+always @(posedge clk_50M or posedge reset_of_clk10M) begin
+    if (reset_of_clk10M) begin
+        ext_uart_tx    <= 8'h00;
+        ext_uart_start <= 1'b0;
+    end else begin
+        if (!ext_uart_busy && ext_uart_avai && buffer_w_r) begin
+            ext_uart_tx    <= ext_uart_buffer; // ´Ó»º³åÇø¼ÓÔØÊı¾İµ½·¢ËÍ¼Ä´æÆ÷
+            ext_uart_start <= 1'b1; 
+            ext_uart_avai <= 1'b0;
+            ext_uart_buffer <= 8'h00;      // Æô¶¯·¢ËÍ
+        end else if(cpu_uart_rd&&ext_uart_avai && !buffer_w_r) begin
+            ext_uart_start <= 1'b0;
+            ext_uart_avai <= 1'b0;
+            ext_uart_buffer <= 8'h00;
+        end else ext_uart_start <= 1'b0;
     end
 end
+*/
 
-async_transmitter #(.ClkFrequency(50000000),.Baud(9600)) //å‘é€æ¨¡å—ï¼Œ9600æ— æ£€éªŒä½
-    ext_uart_t(
-        .clk(clk_50M),                  //å¤–éƒ¨æ—¶é’Ÿä¿¡å·
-        .TxD(txd),                      //ä¸²è¡Œä¿¡å·è¾“å‡º
-        .TxD_busy(ext_uart_busy),       //å‘é€å™¨å¿™çŠ¶æ€æŒ‡ç¤º
-        .TxD_start(ext_uart_start),    //å¼€å§‹å‘é€ä¿¡å·
-        .TxD_data(ext_uart_tx)        //å¾…å‘é€çš„æ•°æ®
-    );
+// ´®¿Ú·¢ËÍÆ÷ÒÑÒÆÖÁasync_controllerÄÚ²¿ÊµÀı»¯
 
-//å›¾åƒè¾“å‡ºæ¼”ç¤ºï¼Œåˆ†è¾¨ç‡800x600@75Hzï¼Œåƒç´ æ—¶é’Ÿä¸º50MHz
-wire [11:0] hdata;
-assign video_red = hdata < 266 ? 3'b111 : 0; //çº¢è‰²ç«–æ¡
-assign video_green = hdata < 532 && hdata >= 266 ? 3'b111 : 0; //ç»¿è‰²ç«–æ¡
-assign video_blue = hdata >= 532 ? 2'b11 : 0; //è“è‰²ç«–æ¡
-assign video_clk = clk_50M;
-vga #(12, 800, 856, 976, 1040, 600, 637, 643, 666, 1, 1) vga800x600at75 (
-    .clk(clk_50M), 
-    .hdata(hdata), //æ¨ªåæ ‡
-    .vdata(),      //çºµåæ ‡
-    .hsync(video_hsync),
-    .vsync(video_vsync),
-    .data_enable(video_de)
-);
+//Í¼ÏñÊä³öÑİÊ¾£¬·Ö±æÂÊ800x600@75Hz£¬ÏñËØÊ±ÖÓÎª50MHz
+// wire [11:0] hdata;
+// assign video_red = hdata < 266 ? 3'b111 : 0; //ºìÉ«ÊúÌõ
+// assign video_green = hdata < 532 && hdata >= 266 ? 3'b111 : 0; //ÂÌÉ«ÊúÌõ
+// assign video_blue = hdata >= 532 ? 2'b11 : 0; //À¶É«ÊúÌõ
+// assign video_clk = clk_50M;
+// vga #(12, 800, 856, 976, 1040, 600, 637, 643, 666, 1, 1) vga800x600at75 (
+//     .clk(clk_50M),
+//     .hdata(hdata), //ºá×ø±ê
+//     .vdata(),      //×İ×ø±ê
+//     .hsync(video_hsync),
+//     .vsync(video_vsync),
+//     .data_enable(video_de)
+// );
 /* =========== Demo code end =========== */
 
+// ÊµÀı»¯ÄúµÄ CPU Ä£¿é mycpu_top
+mycpu_top u_mycpu (
+  .clk(clk_10M),
+  .resetn(resetn),
+  .fetch_stall(fetch_stall),
+  .IOstall(IOstall),
+  .inst_ready(inst_ready),
+  .request_flush(request_flush),
+  // output wire [31:0]debug1,
+    // output wire [31:0]debug2,
+    // output wire [31:0]debug3,
+    // output wire [31:0]debug4,
+    // output wire [31:0]debug5,
+    // output wire [31:0]debug6,
+    // output wire [31:0]debug7,
+    // output wire [31:0]debug8,
+
+    .inst_addr(inst_addr),
+    .inst_data(inst_data),
+    // Êı¾İ´æ´¢Æ÷½Ó¿Ú - Í³Ò»Êı¾İ¶Ë¿Ú
+    .data_rd_en(data_rd_en),
+    .data_wr_en(data_wr_en),
+    .mem_be_n(mem_be_n),
+    .data_addr(data_addr),
+    .data_data_in(data_data_in),
+    .data_data_out(data_data_out)
+);
+
+
+MemoryIO u_MemoryIO(
+    // Ê±ÖÓÓë¸´Î»
+    .clk_cpu(clk_10M),
+    .clk_uart(clk_50M),
+    .reset(resetn),
+
+    // CPU²à½Ó¿Ú
+    .inst_addr_o(inst_addr),
+    .data_addr_o(data_addr),
+    .cpu_data_rd_en(data_rd_en),
+    .cpu_data_wr_en(data_wr_en),
+    .cpu_mem_be_n(mem_be_n),
+    .cpu_data_in(data_data_out),
+    .request_flush(request_flush),
+
+    // ÎïÀíRAM²à½Ó¿Ú
+    .base_ram_addr(base_ram_addr),
+    .base_ram_ce_n(base_ram_ce_n),
+    .base_ram_be_n(base_ram_be_n),
+    .base_ram_oe_n(base_ram_oe_n),
+    .base_ram_we_n(base_ram_we_n),
+    .ext_ram_addr(ext_ram_addr),
+    .ext_ram_ce_n(ext_ram_ce_n),
+    .ext_ram_be_n(ext_ram_be_n),
+    .ext_ram_oe_n(ext_ram_oe_n),
+    .ext_ram_we_n(ext_ram_we_n),
+
+    // IO¿ØÖÆÆ÷½Ó¿Ú
+    .txd(txd),
+    .rxd(rxd),
+
+    // Êı¾İ×ÜÏß
+    .base_ram_data(base_ram_data),
+    .ext_ram_data(ext_ram_data),
+    .cpu_data_out(data_data_in),
+    .cpu_inst_data(inst_data),
+
+    // ¿ØÖÆĞÅºÅ
+    .fetch_stall(fetch_stall),
+    .inst_cache_ready(inst_ready),
+    .cpu_stall(IOstall)
+);
+
+
+
+// --- CPU ÊµÀı»¯½áÊø ---
+// assign debug9=ext_uart_start;
+// assign debug10=ext_uart_busy;
+// assign debug11=cpu_data;
+// assign debug12=serial_data;
+// assign debug13=ext_uart_buffer;
+// assign debug14=ext_uart_avai;
 endmodule
