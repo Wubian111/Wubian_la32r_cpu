@@ -11,6 +11,7 @@ module MemoryIO (
     input cpu_data_wr_en,
     input         cpu_mem_be_n,
     input         request_flush,
+    input         request_frozen,
     input [31:0] cpu_data_in,
     // --- ï¿½ï¿½ï¿½ï¿½RAMï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Åºï¿? ---
     output [19:0] base_ram_addr,
@@ -367,10 +368,11 @@ ICache inst_Cache(
     .data_ready(inst_cache_ready),
     .fetch_stall(fetch_stall),
     .request_flush(request_flush),
+    .request_frozen(request_frozen),
 
     .ram_data(base_ram_data),
     .ram_addr(cache_inst_ram_addr),
-    .ram_ready(inst_ram_ready_reg) // RAM×¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Åºï¿½
+    .ram_ready(inst_ram_ready_reg) // RAM×¼±¸¾ÍÐ÷ÐÅºÅ
 );
 
 

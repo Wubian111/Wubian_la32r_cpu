@@ -9,6 +9,7 @@ module ICache(
     input read_en,
     input ram_ready, 
     input request_flush,
+    input request_frozen,
     output [127:0] data_out,
     output data_ready,
     output fetch_stall,
@@ -80,7 +81,7 @@ always @(posedge clk) begin
         CR_LP_addr <= 0; CR_LP_data_in <= 0; CR_LP_write_en <= 0; CR_LP_read_en <= 0;
     end else if (request_flush) begin
         CR_LP_addr <= 0; CR_LP_data_in <= 0; CR_LP_write_en <= 0; CR_LP_read_en <= 0;
-    end else if (!fetch_stall) begin
+    end else if (!fetch_stall&&!request_frozen) begin
         // 一级流水线锁存新请求
         CR_LP_addr <= addr;
         CR_LP_data_in <= data_in;
@@ -102,8 +103,8 @@ assign addra_0 = index;
 assign addra_1 = index;
 assign dina_0 = CR_LP_data_in;
 assign dina_1 = CR_LP_data_in;
-assign ena_0 = CR_LP_read_en||CR_LP_write_en;
-assign ena_1 = CR_LP_read_en||CR_LP_write_en;
+assign ena_0 = (CR_LP_read_en||CR_LP_write_en)&&!request_frozen;
+assign ena_1 = (CR_LP_read_en||CR_LP_write_en)&&!request_frozen;
 assign wea_0 = 1'b0; 
 assign wea_1 = 1'b0;
 // B端口：miss拼接写回
@@ -123,7 +124,7 @@ always @(posedge clk) begin
     end else if (request_flush) begin
     LP_MP_addr <= 0; LP_MP_data_in <= 0; LP_MP_write_en <= 0; LP_MP_read_en <= 0;
     LP_MP_way0_hit <= 0; LP_MP_way1_hit <= 0; LP_MP_cache_hit <= 0;
-    end else if (!fetch_stall) begin
+    end else if (!fetch_stall&&!request_frozen) begin
 // 二级流水线推进
     LP_MP_addr <= CR_LP_addr;
     LP_MP_data_in <= CR_LP_data_in;

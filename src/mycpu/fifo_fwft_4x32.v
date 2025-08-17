@@ -1,16 +1,16 @@
 module fifo_fwft_4x32 (
     input wire clk,
     input wire rst,
-    input wire [31:0] din,
+    input wire [39:0] din,
     input wire wr_en,
     input wire rd_en,
-    output wire [31:0] dout,
+    output wire [39:0] dout,
     output wire full,
     output wire empty
 );
 
     // 4个32位寄存器，直接移位
-    reg [31:0] fifo_reg [3:0];
+    reg [39:0] fifo_reg [3:0];
     reg [1:0] count;
     
     // 写入逻辑 - 移位

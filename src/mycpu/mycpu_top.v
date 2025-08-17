@@ -26,6 +26,7 @@ module mycpu_top(
     input  wire        fetch_stall,
     input  wire        IOstall,
     input  wire        inst_ready,
+    output wire        request_frozen,
     output wire        request_flush,
     // output wire [31:0]debug1,
     // output wire [31:0]debug2,
@@ -86,6 +87,8 @@ module mycpu_top(
   wire [31:0] IF_ID_inst2;
   wire [31:0] IF_ID_PC1;
   wire [31:0] IF_ID_PC2;
+  wire IF_ID_predicted_taken1;
+  wire IF_ID_predicted_taken2;
 // ---------- ID/IS 流水线寄存器 (原 ID/IS) ----------
   reg [31:0] ID_IS_inst1;
   reg [31:0] ID_IS_PC1;
@@ -111,6 +114,8 @@ module mycpu_top(
   reg        ID_IS_Mem_be1;
   reg        ID_IS_BrCon1;
   reg        ID_IS_BrAdd1;
+  reg        ID_IS_predicted_taken1;
+  reg        ID_IS_jirl1;
   reg [4:0]  ID_IS_rs1_1;
   reg [4:0]  ID_IS_rs2_1;
   reg [4:0]  ID_IS_RegDst1;
@@ -131,9 +136,12 @@ module mycpu_top(
   reg        ID_IS_Mem_be2;
   reg        ID_IS_BrCon2;
   reg        ID_IS_BrAdd2;
+  reg        ID_IS_predicted_taken2;
+  reg        ID_IS_jirl2;
   reg [4:0]  ID_IS_rs1_2;
   reg [4:0]  ID_IS_rs2_2;
   reg [4:0]  ID_IS_RegDst2;
+
   reg        ID_IS_use_latched_A1; // 标志指令1的操作数A应使用锁存的旁路数据
   reg        ID_IS_use_latched_B1; // 标志指令1的操作数B应使用锁存的旁路数据
   reg        ID_IS_use_latched_A2; // 标志指令2的操作数A应使用锁存的旁路数据
@@ -163,6 +171,8 @@ module mycpu_top(
   reg        IS_EX_BrCon1;
   reg        IS_EX_BrAdd1;
   reg        IS_EX_Mem_be1;
+  reg        IS_EX_predicted_taken1;
+  reg        IS_EX_jirl1;
   reg [4:0]  IS_EX_RegDst1;
 
   reg [31:0] IS_EX_PC2;
@@ -181,6 +191,8 @@ module mycpu_top(
   reg        IS_EX_BrCon2;
   reg        IS_EX_BrAdd2;
   reg        IS_EX_Mem_be2;
+  reg        IS_EX_predicted_taken2;
+  reg        IS_EX_jirl2;
   reg [4:0]  IS_EX_RegDst2;
 
   reg mul_state; // 乘法器状态寄存器，0表示空闲，1表示正在执行乘法
@@ -194,7 +206,7 @@ module mycpu_top(
   wire [31:0] final_result1, final_result2;
   wire alu_sign1;
   wire alu_sign2;
-  
+
 // ---------- 执行/访存阶段寄存器 (EX/MEM阶段) ----------
   reg        EX_MEM_valid1;
   reg        EX_MEM_valid2;
@@ -223,6 +235,9 @@ module mycpu_top(
 
   reg [31:0] correct_PC_reg; // 用于存储正确的PC值（分支预测失败时使用）
   reg branch_mispredicted_reg; // 分支预测失败标志
+  reg isjirl_reg; // 标记当前指令是否为JIRL指令
+  reg actual_taken_reg; // 标记当前指令是否为实际执行的指令
+  reg [31:0] br_PC_reg;
 
 // ---------- 访存/写回阶段寄存器 (MEM/WB阶段) ----------
   reg        MEM_WB_valid1;
@@ -249,12 +264,13 @@ module mycpu_top(
   wire not_stall_pipeline; // 用于判断流水线是否暂停
   wire flush_pipeline; // 提前声明流水线冲刷信号
   wire IS_failure;
-
-// ========================= 分支预测相关信号提前声明 =========================
+  // ========================= 分支预测相关信号提前声明 =========================
   // 这些信号在EX阶段计算，但PC更新在IF阶段的末尾（逻辑上），需要提前声明
   wire branch_mispredicted;
+  wire actual_taken;
+  wire isjirl; // 是否为JIRL指令
+  wire [31:0] br_PC;
   wire [31:0] br_addr;
-
 // ====================暂停信号定义===================================
   assign stall_pipeline[3] = IOstall;
   assign stall_pipeline[2] = !IOstall&&mul_stall;
@@ -332,19 +348,37 @@ module mycpu_top(
 //       PC <= PC+32'h8;
 //   end 
  // output declaration of module fifo_cache
-  wire [31:0] dout;
+  wire [3:0] line_first_idx;
+  wire [3:0] keep_mask;
+  wire [31:0] line_first_tgt;
+  wire line_any_taken;
+  wire upd_en;
+  wire [31:0] upd_pc;
+  wire upd_taken;
+  wire [31:0] upd_target;
+
+  wire [39:0] dout;
   wire full;
   wire empty;
   wire cachedata_fifo_rd_en;
-  
   wire cachedata_fifo_wr_en;
- 
+  wire [39:0] cachedata_fifo_in;
+  assign request_frozen = fifo_full;
   assign request_flush = flush_pipeline;
   wire [31:0] PC_next;
-  assign PC_next = (PC[3:2] == 2'b11) ? PC+32'h4 :
-  (PC[3:2] == 2'b10) ? PC+32'h8 :
-  (PC[3:2] == 2'b01) ? PC+32'hc :
-  PC+32'h10;
+  wire [31:0] PC_plus_4;
+  wire [31:0] PC_plus_8;
+  wire [31:0] PC_plus_c;
+  wire [31:0] PC_plus_10;
+  assign PC_plus_4 = PC + 32'h4;
+  assign PC_plus_8 = PC + 32'h8;
+  assign PC_plus_c = PC + 32'hc;
+  assign PC_plus_10 = PC + 32'h10;
+  assign PC_next = line_any_taken ? line_first_tgt : 
+  (PC[3:2] == 2'b11) ? PC_plus_4 :
+  (PC[3:2] == 2'b10) ? PC_plus_8 :
+  (PC[3:2] == 2'b01) ? PC_plus_c :
+  PC_plus_10;
  // PC更新逻辑
   always @(posedge clk)
     begin
@@ -352,19 +386,38 @@ module mycpu_top(
         PC <= 32'h80000000;
       else if (flush_pipeline) // 分支预测失败时直接更新为正确PC
         PC <= correct_PC_reg;
-      else if (!fetch_stall) // 只有在完成两条指令取指且无暂停时才更新PC
+      else if (!fetch_stall&&!fifo_full) // 只有在完成两条指令取指且无暂停时才更新PC
         PC <= PC_next;
     end
   // 指令存储器接口 - 统一数据端口控制
   assign inst_addr = PC ;
-// ========================= 第二阶段：取指(IF) & 译码(ID) =========================
-  assign cachedata_fifo_wr_en = !fetch_stall&&!flush_pipeline;
-  assign cachedata_fifo_rd_en = inst_ready&&!flush_pipeline&&!fetch_stall;
+  branch_predictor branch_predictor_inst (
+    .clk(clk),
+    .resetn(resetn_pipeline),
+    .if_pc(PC),
 
+    .line_any_taken(line_any_taken),
+    .line_first_idx(line_first_idx),
+    .line_first_tgt(line_first_tgt),
+    .keep_mask(keep_mask),
+
+    .upd_en(upd_en),
+    .upd_pc(upd_pc),
+    .upd_taken(upd_taken),
+    .upd_target(upd_target)
+  );
+  assign upd_en = flush_pipeline&&!isjirl_reg;
+  assign upd_pc = br_PC_reg; // 使用EX阶段计算的正确PC
+  assign upd_taken = actual_taken_reg; // 使用EX阶段的实际执行结果
+  assign upd_target = correct_PC_reg; // 使用EX阶段计算的分支目标地址
+  // ========================= 第二阶段：取指(IF) & 译码(ID) =========================
+  assign cachedata_fifo_wr_en = !fetch_stall&&!flush_pipeline&&!fifo_full;
+  assign cachedata_fifo_rd_en = inst_ready&&!flush_pipeline&&!fetch_stall&&!fifo_full;
+  assign cachedata_fifo_in = {line_first_idx,keep_mask,PC};
   fifo_fwft_4x32 cachedata_fifo(
     .clk   	(clk    ),
     .rst  	(resetn_fifo|flush_pipeline  ),
-    .din   	(PC  ),
+    .din   	(cachedata_fifo_in),
     .wr_en 	(cachedata_fifo_wr_en),
     .rd_en 	(cachedata_fifo_rd_en ),
     .dout  	(dout   ),
@@ -434,15 +487,37 @@ module mycpu_top(
   //     end
   //   end
   // 打包数据
-  wire [255:0] fifo_write_data;
-  wire [127:0] fifo_read_data;
-  assign fifo_write_data = (dout[3:2] == 2'b11) ?
-  {inst_data[31:0], dout,192'h0} :
-  (dout[3:2] == 2'b10) ?
-  {inst_data[63:32], dout,inst_data[31:0], dout+32'h4,128'h0} :
-  (dout[3:2] == 2'b01) ?
-  {inst_data[95:64], dout,inst_data[63:32], dout+32'h4,inst_data[31:0], dout+32'h8,64'h0} :
-  {inst_data[127:96],dout,inst_data[95:64], dout+32'h4,inst_data[63:32], dout+32'h8,inst_data[31:0], dout+32'hc}; 
+  wire [31:0] dout_first = {dout[31:4], 4'b0}; // 保持对齐
+  wire [31:0] dout_second = {dout[31:4], 4'b0100}; // 保持对齐
+  wire [31:0] dout_third = {dout[31:4], 4'b1000}; // 保持对齐
+  wire [31:0] dout_fourth = {dout[31:4], 4'b1100}; // 保持对齐
+
+  wire [259:0] fifo_write_data;
+  wire [129:0] fifo_read_data;
+
+  assign fifo_write_data[259:228] = dout[35] ? inst_data[127:96] : 32'b0; // inst1
+  assign fifo_write_data[227:196] = dout[35] ? dout_first : 32'b0;  // inst1_PC
+  assign fifo_write_data[195] = dout[39]; // inst1_predict
+
+  assign fifo_write_data[194:163] = dout[34] ? inst_data[95:64] : 32'b0; // inst2
+  assign fifo_write_data[162:131] = dout[34] ? dout_second : 32'b0; // inst2_PC
+  assign fifo_write_data[130] = dout[38]; // inst2_predict
+
+  assign fifo_write_data[129:98] = dout[33] ? inst_data[63:32] : 32'b0; // inst3
+  assign fifo_write_data[97:66] = dout[33] ? dout_third : 32'b0; // inst3_PC
+  assign fifo_write_data[65] = dout[37]; // inst3_predict
+
+  assign fifo_write_data[64:33] = dout[32] ? inst_data[31:0] : 32'b0; // inst4
+  assign fifo_write_data[32:1] = dout[32] ? dout_fourth : 32'b0; // inst4_PC
+  assign fifo_write_data[0] = dout[36]; // inst4_predict
+
+  // assign fifo_write_data = (dout[3:2] == 2'b11) ?
+  // {inst_data[31:0], dout,192'h0} :
+  // (dout[3:2] == 2'b10) ?
+  // {inst_data[63:32], dout,inst_data[31:0], dout+32'h4,128'h0} :
+  // (dout[3:2] == 2'b01) ?
+  // {inst_data[95:64], dout,inst_data[63:32], dout+32'h4,inst_data[31:0], dout+32'h8,64'h0} :
+  // {inst_data[127:96],dout,inst_data[95:64], dout+32'h4,inst_data[63:32], dout+32'h8,inst_data[31:0], dout+32'hc}; 
 
   // FIFO写入
   assign fifo_write_en = !fifo_full &&  !fetch_stall&& inst_ready&&!flush_pipeline;
@@ -461,15 +536,18 @@ module mycpu_top(
     .empty(fifo_empty)
   );
 
-  assign IF_ID_inst1 = (fifo_read_en)? fifo_read_data[127:96]:32'b0;
-  assign IF_ID_PC1 = (fifo_read_en)? fifo_read_data[95:64]:32'b0;
-  assign IF_ID_inst2 = (fifo_read_en)? fifo_read_data[63:32]:32'b0;
-  assign IF_ID_PC2 = (fifo_read_en)? fifo_read_data[31:0]:32'b0;
+  assign IF_ID_inst1 = (fifo_read_en)? fifo_read_data[129:98]:32'b0;
+  assign IF_ID_PC1 = (fifo_read_en)? fifo_read_data[97:66]:32'b0;
+  assign IF_ID_predicted_taken1 = (fifo_read_en)? fifo_read_data[65]:1'b0;
+  assign IF_ID_inst2 = (fifo_read_en)? fifo_read_data[64:33]:32'b0;
+  assign IF_ID_PC2 = (fifo_read_en)? fifo_read_data[32:1]:32'b0;
+  assign IF_ID_predicted_taken2 = (fifo_read_en)? fifo_read_data[0]:1'b0;
+
 
 // ---------- ID阶段：指令译码和读寄存器堆 ----------
  // 译码阶段信号定义
   wire Fvalid;
-  wire FRegDst,FRegWrite, FALUsrc1, FALUsrc2, FPCsrc, FBrEqual,FMemRead, FMemWrite, FMem_be,FBrCon,FBrAdd;
+  wire FRegDst,FRegWrite, FALUsrc1, FALUsrc2, FPCsrc, FBrEqual,FMemRead, FMemWrite, FMem_be,FBrCon,FBrAdd,Fjirl;
   wire [1:0] FRegWdata;
   wire [14:0] FALUop;
   wire [6:0] typejudge1;
@@ -480,7 +558,7 @@ module mycpu_top(
   wire [4:0] FRegDstT;
 
   wire Lvalid;
-  wire LRegDst,LRegWrite, LALUsrc1, LALUsrc2, LPCsrc, LBrEqual, LMemRead, LMemWrite, LMem_be,LBrCon,LBrAdd;
+  wire LRegDst,LRegWrite, LALUsrc1, LALUsrc2, LPCsrc, LBrEqual, LMemRead, LMemWrite, LMem_be,LBrCon,LBrAdd,Ljirl;
   wire [1:0] LRegWdata;
   wire [14:0] LALUop;
   wire [6:0] typejudge2; 
@@ -510,6 +588,7 @@ module mycpu_top(
        .RegWdata(FRegWdata),
        .typejudge(typejudge1),
        .Mem_be(FMem_be),
+       .isjirl(Fjirl),
        .ALUop(FALUop),
        .BrCon(FBrCon),
        .BrAdd(FBrAdd)
@@ -528,6 +607,7 @@ module mycpu_top(
        .RegWdata(LRegWdata),
        .typejudge(typejudge2),
        .Mem_be(LMem_be),
+       .isjirl(Ljirl),
        .ALUop(LALUop),
        .BrCon(LBrCon),
        .BrAdd(LBrAdd)
@@ -613,6 +693,8 @@ assign raddr4_judged = LRegDst ?  IF_ID_inst2[4:0]: (typejudge2[4]||typejudge2[5
       ID_IS_Mem_be1     <= 1'b0;
       ID_IS_BrCon1      <= 1'b0;
       ID_IS_BrAdd1      <= 1'b0;
+      ID_IS_predicted_taken1 <= 1'b0;
+      ID_IS_jirl1       <= 1'b0;
       ID_IS_rs1_1      <= 5'b0;
       ID_IS_rs2_1      <= 5'b0;
       ID_IS_RegDst1     <= 5'b0;
@@ -633,6 +715,8 @@ assign raddr4_judged = LRegDst ?  IF_ID_inst2[4:0]: (typejudge2[4]||typejudge2[5
       ID_IS_Mem_be2     <= 1'b0;
       ID_IS_BrCon2      <= 1'b0;
       ID_IS_BrAdd2      <= 1'b0;
+      ID_IS_predicted_taken2 <= 1'b0;
+      ID_IS_jirl2       <= 1'b0;
       ID_IS_rs1_2      <= 5'b0;
       ID_IS_rs2_2      <= 5'b0;
       ID_IS_RegDst2     <= 5'b0;
@@ -661,6 +745,8 @@ assign raddr4_judged = LRegDst ?  IF_ID_inst2[4:0]: (typejudge2[4]||typejudge2[5
       ID_IS_BrCon1      <= 1'b0;
       ID_IS_BrAdd1      <= 1'b0;
       ID_IS_Mem_be1     <= 1'b0;
+      ID_IS_predicted_taken1 <= 1'b0;
+      ID_IS_jirl1       <= 1'b0;
       ID_IS_rs1_1      <= 5'b0;
       ID_IS_rs2_1      <= 5'b0;
       ID_IS_RegDst1     <= 5'b0;
@@ -681,6 +767,8 @@ assign raddr4_judged = LRegDst ?  IF_ID_inst2[4:0]: (typejudge2[4]||typejudge2[5
       ID_IS_BrCon2      <= 1'b0;
       ID_IS_BrAdd2      <= 1'b0;
       ID_IS_Mem_be2     <= 1'b0;
+      ID_IS_predicted_taken2 <= 1'b0;
+      ID_IS_jirl2       <= 1'b0;
       ID_IS_rs1_2      <= 5'b0;
       ID_IS_rs2_2      <= 5'b0;
       ID_IS_RegDst2     <= 5'b0;
@@ -706,6 +794,8 @@ assign raddr4_judged = LRegDst ?  IF_ID_inst2[4:0]: (typejudge2[4]||typejudge2[5
         ID_IS_BrCon1   <= ID_IS_BrCon2;
         ID_IS_BrAdd1   <= ID_IS_BrAdd2;
         ID_IS_Mem_be1   <= ID_IS_Mem_be2;
+        ID_IS_predicted_taken1 <= ID_IS_predicted_taken2;
+        ID_IS_jirl1     <= ID_IS_jirl2;
         ID_IS_rs1_1     <= ID_IS_rs1_2;
         ID_IS_rs2_1     <= ID_IS_rs2_2;
         ID_IS_RegDst1   <= ID_IS_RegDst2;
@@ -730,6 +820,8 @@ assign raddr4_judged = LRegDst ?  IF_ID_inst2[4:0]: (typejudge2[4]||typejudge2[5
         ID_IS_BrCon2   <= 1'b0;
         ID_IS_BrAdd2   <= 1'b0;
         ID_IS_Mem_be2   <= 1'b0;
+        ID_IS_predicted_taken2 <= 1'b0;
+        ID_IS_jirl2     <= 1'b0;
         ID_IS_rs1_2     <= 5'b0;
         ID_IS_rs2_2     <= 5'b0;
         ID_IS_RegDst2   <= 5'b0;
@@ -753,6 +845,8 @@ assign raddr4_judged = LRegDst ?  IF_ID_inst2[4:0]: (typejudge2[4]||typejudge2[5
         ID_IS_BrCon1   <= FBrCon;
         ID_IS_BrAdd1   <= FBrAdd;
         ID_IS_Mem_be1   <= FMem_be;
+        ID_IS_predicted_taken1 <= IF_ID_predicted_taken1;
+        ID_IS_jirl1     <= Fjirl;
         ID_IS_rs1_1     <= Frs1;
         ID_IS_rs2_1     <= Frs2;
         ID_IS_RegDst1   <= FRegDstT;
@@ -776,6 +870,8 @@ assign raddr4_judged = LRegDst ?  IF_ID_inst2[4:0]: (typejudge2[4]||typejudge2[5
         ID_IS_BrCon2   <= LBrCon;
         ID_IS_BrAdd2   <= LBrAdd;
         ID_IS_Mem_be2   <= LMem_be;
+        ID_IS_predicted_taken2 <= IF_ID_predicted_taken2;
+        ID_IS_jirl2     <= Ljirl;
         ID_IS_rs1_2     <= Lrs1;
         ID_IS_rs2_2     <= Lrs2;
         ID_IS_RegDst2   <= LRegDstT;
@@ -980,9 +1076,11 @@ always @(posedge clk)begin
         IS_EX_MemWrite1   <= 1'b0;
         IS_EX_MemRead1    <= 1'b0;
         IS_EX_RegWrite1   <= 1'b0;
-        IS_EX_RegDst1     <= 5'b0;
         IS_EX_BrCon1      <= 1'b0;
         IS_EX_BrAdd1      <= 1'b0;
+        IS_EX_predicted_taken1 <= 1'b0;
+        IS_EX_jirl1       <= 1'b0;
+        IS_EX_RegDst1     <= 5'b0;
 
         IS_EX_PC2         <= 32'b0;
         IS_EX_regdata1_2  <= 32'b0; 
@@ -1000,6 +1098,8 @@ always @(posedge clk)begin
         IS_EX_Mem_be2     <= 1'b0;
         IS_EX_BrCon2      <= 1'b0;
         IS_EX_BrAdd2      <= 1'b0;
+        IS_EX_predicted_taken2 <= 1'b0;
+        IS_EX_jirl2       <= 1'b0;
         IS_EX_RegDst2     <= 5'b0;
       end
     else if (flush_pipeline) 
@@ -1020,10 +1120,11 @@ always @(posedge clk)begin
         IS_EX_MemWrite1   <= 1'b0;
         IS_EX_MemRead1    <= 1'b0;
         IS_EX_RegWrite1   <= 1'b0;
-        IS_EX_RegDst1     <= 5'b0;
         IS_EX_BrCon1      <= 1'b0;
         IS_EX_BrAdd1      <= 1'b0;
-
+        IS_EX_predicted_taken1 <= 1'b0;
+        IS_EX_jirl1       <= 1'b0;
+        IS_EX_RegDst1     <= 5'b0;
         
         IS_EX_PC2         <= 32'b0;
         IS_EX_regdata1_2  <= 32'b0; 
@@ -1041,6 +1142,8 @@ always @(posedge clk)begin
         IS_EX_Mem_be2     <= 1'b0;
         IS_EX_BrCon2      <= 1'b0;
         IS_EX_BrAdd2      <= 1'b0;
+        IS_EX_predicted_taken2 <= 1'b0;
+        IS_EX_jirl2       <= 1'b0;
         IS_EX_RegDst2     <= 5'b0;
       end 
       else if(!not_stall_pipeline) begin
@@ -1060,11 +1163,12 @@ always @(posedge clk)begin
           IS_EX_MemWrite1   <= 1'b0;
           IS_EX_MemRead1    <= 1'b0;
           IS_EX_RegWrite1   <= 1'b0;
-          IS_EX_RegDst1     <= 5'b0;
           IS_EX_BrCon1      <= 1'b0;
           IS_EX_BrAdd1      <= 1'b0;
+          IS_EX_predicted_taken1 <= 1'b0;
+          IS_EX_jirl1       <= 1'b0;
+          IS_EX_RegDst1     <= 5'b0;
 
-          
           IS_EX_PC2         <= 32'b0;
           IS_EX_regdata1_2  <= 32'b0; 
           IS_EX_regdata2_2  <= 32'b0; 
@@ -1081,6 +1185,8 @@ always @(posedge clk)begin
           IS_EX_Mem_be2     <= 1'b0;
           IS_EX_BrCon2      <= 1'b0;
           IS_EX_BrAdd2      <= 1'b0;
+          IS_EX_predicted_taken2 <= 1'b0;
+          IS_EX_jirl2       <= 1'b0;
           IS_EX_RegDst2     <= 5'b0;
           end else if(stall_pipeline[0]) begin
           // 如果有周期内RAW依赖、控制依赖或资源冲突，只发射第一条指令，第二条无效
@@ -1103,6 +1209,8 @@ always @(posedge clk)begin
           IS_EX_BrCon1      <= ID_IS_BrCon1;
           IS_EX_BrAdd1      <= ID_IS_BrAdd1;
           IS_EX_Mem_be1     <= ID_IS_Mem_be1;
+          IS_EX_predicted_taken1 <= ID_IS_predicted_taken1;
+          IS_EX_jirl1       <= ID_IS_jirl1;
           IS_EX_RegDst1     <= ID_IS_RegDst1;
 
           // 第二条指令无效
@@ -1121,7 +1229,9 @@ always @(posedge clk)begin
           IS_EX_RegWrite2   <= 1'b0;
           IS_EX_BrCon2      <= 1'b0;
           IS_EX_BrAdd2      <= 1'b0;
-          IS_EX_Mem_be2     <= 4'b0;
+          IS_EX_Mem_be2     <= 1'b0;
+          IS_EX_predicted_taken2 <= 1'b0;
+          IS_EX_jirl2       <= 1'b0;
           IS_EX_RegDst2     <= 5'b0;
           end
         end else begin
@@ -1146,6 +1256,8 @@ always @(posedge clk)begin
           IS_EX_BrCon1      <= ID_IS_BrCon1;
           IS_EX_BrAdd1      <= ID_IS_BrAdd1;
           IS_EX_Mem_be1     <= ID_IS_Mem_be1;
+          IS_EX_predicted_taken1 <= ID_IS_predicted_taken1;
+          IS_EX_jirl1       <= ID_IS_jirl1;
           IS_EX_RegDst1     <= ID_IS_RegDst1;
 
       // 第二条指令 (仅当有效时才传递数据)
@@ -1166,6 +1278,8 @@ always @(posedge clk)begin
           IS_EX_BrCon2      <= ID_IS_BrCon2;
           IS_EX_BrAdd2      <= ID_IS_BrAdd2;
           IS_EX_Mem_be2     <= ID_IS_Mem_be2;
+          IS_EX_predicted_taken2 <= ID_IS_predicted_taken2;
+          IS_EX_jirl2       <= ID_IS_jirl2;
           IS_EX_RegDst2     <= ID_IS_RegDst2;
         end else begin // 如果第二条指令无效，则清零其EX阶段的输入
           IS_EX_PC2         <= 32'b0;
@@ -1183,7 +1297,9 @@ always @(posedge clk)begin
           IS_EX_RegWrite2   <= 1'b0;
           IS_EX_BrCon2      <= 1'b0;
           IS_EX_BrAdd2      <= 1'b0;
-          IS_EX_Mem_be2     <= 4'b0;
+          IS_EX_Mem_be2     <= 1'b0;
+          IS_EX_predicted_taken2 <= 1'b0;
+          IS_EX_jirl2       <= 1'b0;
           IS_EX_RegDst2     <= 5'b0;
       end
     end
@@ -1257,6 +1373,10 @@ always @(posedge clk)begin
   .BrCon2(IS_EX_BrCon2),
   .BrAdd1(IS_EX_BrAdd1),
   .BrAdd2(IS_EX_BrAdd2),
+  .predicted_taken1(IS_EX_predicted_taken1),
+  .predicted_taken2(IS_EX_predicted_taken2),
+  .isjirl1(IS_EX_jirl1),
+  .isjirl2(IS_EX_jirl2),
 
   .IS_EX_PC1(IS_EX_PC1),
   .IS_EX_PC2(IS_EX_PC2),
@@ -1265,6 +1385,9 @@ always @(posedge clk)begin
   .IS_EX_sign_ext1(IS_EX_sign_ext1),
   .IS_EX_sign_ext2(IS_EX_sign_ext2),
   .branch_mispredicted(branch_mispredicted),
+  .actual_taken(actual_taken),
+  .isjirl(isjirl),
+  .br_PC(br_PC),
   .br_addr(br_addr)
   );
   //乘法器实例化
@@ -1331,7 +1454,11 @@ always @(posedge clk)
       EX_MEM_Mem_be2    <= 1'b0;
       EX_MEM_RegDst2    <= 5'b0;
       branch_mispredicted_reg <= 1'b0;
+      isjirl_reg <= 1'b0;
+      actual_taken_reg <= 1'b0;
+      br_PC_reg <= 1'b0;
       correct_PC_reg <= 1'b0;
+
       EX_MEM_is_read1 <= 1'b0;
       EX_MEM_is_read2 <= 1'b0;
     end
@@ -1358,8 +1485,13 @@ always @(posedge clk)
         EX_MEM_RegWrite2  <= 1'b0;
         EX_MEM_Mem_be2    <= 1'b0;
         EX_MEM_RegDst2    <= 5'b0;
+
         branch_mispredicted_reg <= 1'b0;
+        isjirl_reg <= 1'b0;
+        actual_taken_reg <= 1'b0;
+        br_PC_reg <= 32'b0;
         correct_PC_reg <= 1'b0;
+
         EX_MEM_is_read1 <= 1'b0;
         EX_MEM_is_read2 <= 1'b0;
       end
@@ -1386,6 +1518,9 @@ always @(posedge clk)
       EX_MEM_RegDst2    <= IS_EX_RegDst2;
 
       correct_PC_reg <= br_addr;
+      isjirl_reg <= isjirl;
+      actual_taken_reg <= actual_taken;
+      br_PC_reg <= br_PC;
       branch_mispredicted_reg <= branch_mispredicted; // 锁存分支预测失败状态
        // 锁存哪条指令实际在读内存
       EX_MEM_is_read1 <= IS_EX_valid1 && IS_EX_MemRead1;

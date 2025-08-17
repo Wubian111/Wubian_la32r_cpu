@@ -32,6 +32,7 @@ module CU(
     output BrCon,
     output BrAdd,
     output Mem_be,//²Ù×÷×ÖÀàĞÍ
+    output isjirl,
     output [1:0]RegWdata,
     output [6:0]typejudge,
     output [14:0]ALUop
@@ -192,4 +193,5 @@ module CU(
   assign Mem_be = (inst_st_b||inst_ld_b) ? 1 : 0;
   assign BrCon = (inst_b || inst_bl || inst_jirl) ? 1 : 0;
   assign BrAdd = (inst_jirl) ? 1 : 0;
+  assign isjirl = (inst_jirl) ? 1 : 0;
 endmodule

@@ -83,6 +83,7 @@ wire mem_be_n;
 wire fetch_stall; // 从MemoryIO引出的重定向标志
 wire IOstall;
 wire request_flush; // 从CPU引出的请求刷新指令缓存的信号
+wire request_frozen;
 
 // --- IO控制器连接线 ---
 wire io_wr;
@@ -254,6 +255,7 @@ mycpu_top u_mycpu (
   .fetch_stall(fetch_stall),
   .IOstall(IOstall),
   .inst_ready(inst_ready),
+  .request_frozen(request_frozen),
   .request_flush(request_flush),
   // output wire [31:0]debug1,
     // output wire [31:0]debug2,
@@ -290,7 +292,7 @@ MemoryIO u_MemoryIO(
     .cpu_mem_be_n(mem_be_n),
     .cpu_data_in(data_data_out),
     .request_flush(request_flush),
-
+    .request_frozen(request_frozen),
     // 物理RAM侧接口
     .base_ram_addr(base_ram_addr),
     .base_ram_ce_n(base_ram_ce_n),
