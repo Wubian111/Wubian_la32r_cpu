@@ -164,7 +164,7 @@ module MemoryIO (
     assign cpu_read_ext_ram = ext_ram_operation && cpu_data_rd_en;
     assign writebuffer_write_base_ram =writebuffer_mem_write_valid &&!writebuffer_mem_write_ram && !cpu_read_base_ram;
     assign writebuffer_write_ext_ram = writebuffer_mem_write_valid && writebuffer_mem_write_ram && !cpu_read_ext_ram;
-    assign MEM2_op_stall = (sram_state != STATE_IDLE && !sram_access_done)&&(sram_access_request||cpu_read_base_ram_reg||cpu_read_ext_ram_reg);
+    assign MEM2_op_stall = sram_state != STATE_IDLE && !sram_access_done && (sram_access_request||cpu_read_base_ram_reg||cpu_read_ext_ram_reg);
 
     assign cpu_data_addr = data_addr_o[21:2];
     assign cpu_inst_addr = inst_addr_o[21:2];
@@ -214,7 +214,7 @@ module MemoryIO (
 
     // --- CPU��ͣ�߼� ---
     // ��д��������IO������SRAM���ڷ���ʱ����ͣCPU
-    assign cpu_stall = full || ((io_check || io_read || io_write) && io_stall) || MEM2_op_stall;
+    assign cpu_stall = full || io_stall || MEM2_op_stall;
 
     // --- ���������ٲ� ---
     wire [31:0]ram_read_data;

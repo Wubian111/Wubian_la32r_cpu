@@ -117,10 +117,6 @@ module branch_predictor #(
         btb_valid[up_idx] <= 1'b1;
         btb_tag[up_idx]   <= up_tag;
         btb_tgt[up_idx]   <= upd_target;
-      end else begin
-        btb_valid[up_idx] <= 1'b0;
-        btb_tag[up_idx]   <= 16'h0;
-        btb_tgt[up_idx]   <= 32'h0;
       end
     end
   end
