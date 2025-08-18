@@ -14,8 +14,6 @@ module async_controller (
 
     // --- 送回 MemoryIO 的数据和状态 ---
     output [31:0] cpu_rdata,        // 返回给CPU的数据 (状态或接收字节)
-    output        cpu_stall,        // 暂停CPU的请求
-
     // --- UART物理层接口 ---
     output        txd,              // 直连串口发送端
     input         rxd               // 直连串口接收端
@@ -217,11 +215,6 @@ module async_controller (
             end
         end
     end
-
-    // --- CPU暂停逻辑 (CPU时钟域) ---
-    // 当CPU试图写满的FIFO或读空的FIFO时，暂停CPU
-    assign cpu_stall = (cpu_uart_wr && tx_fifo_full) ||
-                       (cpu_uart_rd && !rx_data_ready);
 
     // --- 状态信号定义 ---
     wire uart_tx_idle = ~uart_busy;

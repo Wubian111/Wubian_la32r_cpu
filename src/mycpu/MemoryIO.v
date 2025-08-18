@@ -54,7 +54,6 @@ module MemoryIO (
    wire io_wr, io_rd, io_status_rd;
    wire [7:0] io_wdata;
    wire [31:0] io_rdata;
-   wire io_stall;
     
     // --- SRAM�����ڷ���״̬�� ---
     parameter SRAM_ACCESS_CYCLES = 2; // SRAM�������������ɸ�����Ҫ����
@@ -214,7 +213,7 @@ module MemoryIO (
 
     // --- CPU��ͣ�߼� ---
     // ��д��������IO������SRAM���ڷ���ʱ����ͣCPU
-    assign cpu_stall = full || io_stall || MEM2_op_stall;
+    assign cpu_stall = full || MEM2_op_stall;
 
     // --- ���������ٲ� ---
     wire [31:0]ram_read_data;
@@ -332,11 +331,7 @@ module MemoryIO (
 
                 io_read_reg <= io_read;
                 io_check_reg <= io_check;
-                if (io_read || io_check) begin
-                    io_rdata_reg <= io_rdata; // ����IO��ȡ������
-                end else begin
-                    io_rdata_reg <= 32'h0; // ������Ƕ��������������
-                end
+                io_rdata_reg <= io_rdata; // ����IO��ȡ������
             end
         end
     end
@@ -408,7 +403,6 @@ write_buffer_4way u_write_buffer_4way(
         .cpu_status_rd(io_status_rd),
         .cpu_wdata(io_wdata),
         .cpu_rdata(io_rdata),
-        .cpu_stall(io_stall),
         .txd(txd),
         .rxd(rxd)
     );
