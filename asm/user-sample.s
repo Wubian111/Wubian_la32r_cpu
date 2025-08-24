@@ -18,24 +18,32 @@
 	.globl	main
 	.type	main, @function
 main:
-	lu12i.w	$r12,-2143289344>>12			# 0xffffffff80400000
-	ld.w	$r16,$r12,0
 	lu12i.w	$r14,-2143289344>>12			# 0xffffffff80400000
-	or	$r15,$r0,$r0
-	lu12i.w	$r17,-2140143616>>12			# 0xffffffff80700000
+	ld.w	$r18,$r14,0
+	lu12i.w	$r13,-2143289344>>12			# 0xffffffff80400000
+	or	$r12,$r0,$r0
+	lu12i.w	$r19,-2140143616>>12			# 0xffffffff80700000
 	.align	4,54525952,4
-.L4:
-	ld.w	$r13,$r14,0
-	ld.w	$r12,$r14,4
-	addi.w	$r14,$r14,8
-	xor	$r13,$r16,$r13
-	xor	$r12,$r16,$r12
-	sltui	$r13,$r13,1
-	sltui	$r12,$r12,1
-	add.w	$r15,$r15,$r13
-	add.w	$r15,$r15,$r12
-	bne	$r14,$r17,.L4
-	st.w	$r15,$r14,0
+.L6:
+	ld.w	$r17,$r13,0
+	ld.w	$r16,$r13,4
+	ld.w	$r15,$r13,8
+	ld.w	$r14,$r13,12
+	addi.w	$r13,$r13,16
+	xor	$r17,$r17,$r18
+	xor	$r16,$r18,$r16
+	sltui	$r17,$r17,1
+	xor	$r15,$r18,$r15
+	sltui	$r16,$r16,1
+	add.w	$r12,$r12,$r17
+	xor	$r14,$r18,$r14
+	sltui	$r15,$r15,1
+	add.w	$r12,$r12,$r16
+	sltui	$r14,$r14,1
+	add.w	$r12,$r12,$r15
+	add.w	$r12,$r12,$r14
+	bne	$r13,$r19,.L6
+	st.w	$r12,$r13,0
 	or	$r4,$r0,$r0
 	jr	$r1
 	.size	main, .-main
