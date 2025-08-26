@@ -9,9 +9,9 @@
 
 ## 运行结果
 - 性能测试成绩如下：
-| STREAM | MATRIX | CRYPTONIGHT | Total |
-| --- | --- | --- | --- |
-| 0.064s | 0.115s | 0.219s | 0.398s |
+- | STREAM | MATRIX | CRYPTONIGHT | Total |
+- | --- | --- | --- | --- |
+- | 0.064s | 0.115s | 0.219s | 0.398s |
 
 - 决赛成绩为0.025s
 
